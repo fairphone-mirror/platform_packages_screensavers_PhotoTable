@@ -16,15 +16,21 @@
 package com.android.dreams.phototable;
 
 import android.app.ListActivity;
+import android.content.pm.PackageManager;
 import android.content.SharedPreferences;
 import android.database.DataSetObserver;
 import android.os.AsyncTask;
 import android.os.AsyncTask.Status;
+import android.os.Build;
 import android.os.Bundle;
+import android.support.v4.app.ActivityCompat;
+import android.support.v4.content.ContextCompat;
 import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
+import android.widget.Toast;
+import android.Manifest;
 
 import java.util.LinkedList;
 
@@ -50,13 +56,15 @@ public class FlipperDreamSettings extends ListActivity {
         init();
     }
 
-    @Override
-    protected void onResume(){
-        super.onResume();
-        init();
+    protected void init() {
+        if (Build.VERSION.SDK_INT > 22) {
+            permissiomForM();
+        } else {
+            inits();
+        }
     }
 
-    protected void init() {
+    protected void inits() {
         mPhotoSource = new PhotoSourcePlexor(this, mSettings);
         setContentView(R.layout.settingslist);
         if (mLoadingTask != null && mLoadingTask.getStatus() != Status.FINISHED) {
@@ -93,6 +101,29 @@ public class FlipperDreamSettings extends ListActivity {
            }
         };
         mLoadingTask.execute();
+    }
+
+
+    private void permissiomForM() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, 2);
+        } else {
+            inits();
+        }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == 2 && grantResults.length > 0) {
+            if (grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                inits();
+            } else {
+                Toast.makeText(this, "You denied the permission!", Toast.LENGTH_SHORT).show();
+                finish();
+            }
+            return;
+        }
     }
 
     @Override
