@@ -4,4 +4,5 @@ android_app {
     srcs: ["src/**/*.java"],
     product_specific: true,
     sdk_version: "current",
+    static_libs:["android-support-v4"]
 }
