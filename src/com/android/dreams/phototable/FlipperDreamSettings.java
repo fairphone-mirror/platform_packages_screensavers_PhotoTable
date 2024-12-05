@@ -28,6 +28,13 @@ import android.view.View;
 
 import java.util.LinkedList;
 
+import android.support.v4.app.ActivityCompat;
+import android.support.v4.content.ContextCompat;
+import android.widget.Toast;
+import android.content.pm.PackageManager;
+import android.os.Build;
+import android.Manifest;
+
 /**
  * Settings panel for photo flipping dream.
  */
@@ -50,13 +57,21 @@ public class FlipperDreamSettings extends ListActivity {
         init();
     }
 
-    @Override
-    protected void onResume(){
-        super.onResume();
-        init();
+     //@Override
+    //protected void onResume(){
+    //    super.onResume();
+    //    init();
+    //}
+
+     protected void init() {
+     if (Build.VERSION.SDK_INT > 22) {
+         permissiomForM();
+     }else {
+         inits();
+     }
     }
 
-    protected void init() {
+    protected void inits() {
         mPhotoSource = new PhotoSourcePlexor(this, mSettings);
         setContentView(R.layout.settingslist);
         if (mLoadingTask != null && mLoadingTask.getStatus() != Status.FINISHED) {
@@ -93,6 +108,29 @@ public class FlipperDreamSettings extends ListActivity {
            }
         };
         mLoadingTask.execute();
+    }
+
+    private void permissiomForM() {
+      if (ContextCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED) {
+          ActivityCompat.requestPermissions(this, new String[]{Manifest.permission.READ_EXTERNAL_STORAGE}, 2);
+      } else {
+          inits();
+      }
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == 2 && grantResults.length>0) {
+            if (grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                //TODO:
+                inits();
+            } else {
+                Toast.makeText(this, "You denied the permission!", Toast.LENGTH_SHORT).show();
+                finish();
+            }
+            return;
+        }
     }
 
     @Override
